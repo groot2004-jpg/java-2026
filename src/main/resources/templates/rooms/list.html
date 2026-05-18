@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<th:block th:replace="~{fragments/layout :: page(title='Комнаты', content=~{::main})}">
+<main class="py-5">
+<div class="container">
+    <h2 class="fw-bold mb-4"><i class="bi bi-door-open me-2"></i>Переговорные комнаты</h2>
+
+    <div class="row g-4">
+        <!-- Фильтры -->
+        <div class="col-lg-3">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card-header bg-primary text-white fw-semibold">
+                    <i class="bi bi-funnel me-2"></i>Фильтры
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/rooms}" method="get" id="filterForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Вместимость (от)</label>
+                            <input type="number" name="minCapacity" class="form-control"
+                                   th:value="${filter.minCapacity}" min="1" placeholder="Количество человек"/>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Дата начала</label>
+                            <input type="text" id="filterStart" name="startTime" class="form-control flatpickr"
+                                   placeholder="Выберите дату и время"/>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Дата окончания</label>
+                            <input type="text" id="filterEnd" name="endTime" class="form-control flatpickr"
+                                   placeholder="Выберите дату и время"/>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox"
+                                       name="hasProjector" value="true" id="filterProjector"
+                                       th:checked="${filter.hasProjector}"/>
+                                <label class="form-check-label" for="filterProjector">
+                                    <i class="bi bi-projector me-1"></i>Только с проектором
+                                </label>
+                            </div>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search me-1"></i>Найти
+                            </button>
+                            <a th:href="@{/rooms}" class="btn btn-outline-secondary btn-sm">
+                                Сбросить фильтры
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Список комнат -->
+        <div class="col-lg-9">
+            <div th:if="${#lists.isEmpty(rooms)}" class="text-center py-5 text-muted">
+                <i class="bi bi-inbox display-1"></i>
+                <p class="mt-3 fs-5">Комнаты не найдены. Попробуйте изменить фильтры.</p>
+                <a th:href="@{/rooms}" class="btn btn-outline-primary mt-2">Сбросить фильтры</a>
+            </div>
+
+            <div class="row g-4" th:unless="${#lists.isEmpty(rooms)}">
+                <div class="col-md-6" th:each="room : ${rooms}">
+                    <div class="card room-card h-100 shadow-sm border-0 position-relative">
+                        <img th:src="${room.imageUrl}"
+                             th:alt="${room.name}"
+                             class="card-img-top room-card-img"
+                             onerror="this.src='https://via.placeholder.com/400x200?text=Нет+фото'"/>
+
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title fw-bold" th:text="${room.name}">Название</h5>
+
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                <span class="badge bg-primary-subtle text-primary">
+                                    <i class="bi bi-people-fill me-1"></i>
+                                    <span th:text="${room.capacity}">10</span> чел.
+                                </span>
+                                <span th:if="${room.hasProjector}" class="badge bg-success-subtle text-success">
+                                    <i class="bi bi-projector-fill me-1"></i>Проектор
+                                </span>
+                                <span th:unless="${room.hasProjector}" class="badge bg-secondary-subtle text-secondary">
+                                    Без проектора
+                                </span>
+                            </div>
+
+                            <p class="card-text text-muted small flex-grow-1"
+                               th:text="${room.description}">Описание комнаты</p>
+
+                            <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-3">
+                                <span class="fw-bold text-primary fs-5"
+                                      th:text="${room.pricePerHour != null ? room.pricePerHour + ' ₽/ч' : '—'}">1500 ₽/ч</span>
+                                <div class="btn-group">
+                                    <a th:href="@{/rooms/{id}(id=${room.id})}"
+                                       class="btn btn-outline-secondary btn-sm">
+                                        <i class="bi bi-info-circle me-1"></i>Подробнее
+                                    </a>
+                                    <a th:href="@{/bookings/new(roomId=${room.id})}"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="bi bi-calendar-plus me-1"></i>Забронировать
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Метка ADMIN -->
+                        <div class="position-absolute top-0 end-0 m-2 d-flex gap-1"
+                             sec:authorize="hasRole('ADMIN')">
+                            <a th:href="@{/rooms/{id}/edit(id=${room.id})}"
+                               class="btn btn-warning btn-sm">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form th:action="@{/rooms/{id}(id=${room.id})}" method="post"
+                                  onsubmit="return confirm('Удалить комнату?')">
+                                <input type="hidden" name="_method" value="DELETE"/>
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/calendar.js}"></script>
+<script>
+    initDatePickers('#filterStart', '#filterEnd', null);
+</script>
+</main>
+</th:block>
+
+</html>

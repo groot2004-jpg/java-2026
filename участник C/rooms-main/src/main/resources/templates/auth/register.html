@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+
+<!--
+  STUB для участника B.
+  B реализует: RegistrationController, UserService.register(), валидацию @Valid,
+  проверку уникальности username/email, хеширование BCrypt.
+-->
+<th:block th:replace="~{fragments/layout :: page(title='Регистрация', content=~{::main})}">
+<main class="py-5">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-sm-10 col-md-8 col-lg-6">
+
+            <div class="text-center mb-4">
+                <i class="bi bi-person-plus text-primary" style="font-size: 3rem;"></i>
+                <h2 class="fw-bold mt-2">Создать аккаунт</h2>
+                <p class="text-muted">Зарегистрируйтесь, чтобы начать бронировать комнаты</p>
+            </div>
+
+            <div class="card border-0 shadow">
+                <div class="card-body p-4">
+
+                    <!-- Ошибки сервера от B (например, username занят) -->
+                    <div th:if="${registrationError}" class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <span th:text="${registrationError}">Ошибка регистрации</span>
+                    </div>
+
+                    <!--
+                      POST /auth/register — участник B реализует RegistrationController.
+                      После успеха — redirect на /auth/login?registered (PRG).
+                    -->
+                    <form th:action="@{/auth/register}" method="post"
+                          th:object="${userForm != null ? userForm : #vars}"
+                          class="needs-validation" novalidate id="registerForm">
+
+                        <div class="row g-3">
+                            <!-- Имя пользователя -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="regUsername">
+                                    <i class="bi bi-person me-1"></i>Имя пользователя
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" id="regUsername" name="username"
+                                       class="form-control"
+                                       placeholder="Минимум 3 символа"
+                                       minlength="3" maxlength="50" required
+                                       pattern="[a-zA-Z0-9_]+"
+                                       autocomplete="username"/>
+                                <div class="form-text">Только латинские буквы, цифры и _</div>
+                                <div class="invalid-feedback">
+                                    Введите корректное имя (минимум 3 символа, только a-z, 0-9, _)
+                                </div>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="regEmail">
+                                    <i class="bi bi-envelope me-1"></i>Email
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="email" id="regEmail" name="email"
+                                       class="form-control"
+                                       placeholder="your@email.com"
+                                       required autocomplete="email"/>
+                                <div class="invalid-feedback">Введите корректный email</div>
+                            </div>
+
+                            <!-- Пароль -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="regPassword">
+                                    <i class="bi bi-lock me-1"></i>Пароль
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <input type="password" id="regPassword" name="password"
+                                           class="form-control"
+                                           placeholder="Минимум 8 символов"
+                                           minlength="8" required
+                                           autocomplete="new-password"/>
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePwd('regPassword', 'icon1')">
+                                        <i class="bi bi-eye" id="icon1"></i>
+                                    </button>
+                                </div>
+                                <!-- Индикатор надёжности пароля -->
+                                <div class="progress mt-1" style="height: 4px;" id="strengthBar">
+                                    <div class="progress-bar" id="strengthProgress"
+                                         role="progressbar" style="width: 0%"></div>
+                                </div>
+                                <div class="invalid-feedback">Пароль минимум 8 символов</div>
+                            </div>
+
+                            <!-- Повтор пароля -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="regConfirm">
+                                    <i class="bi bi-lock-fill me-1"></i>Повторите пароль
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <input type="password" id="regConfirm" name="confirmPassword"
+                                           class="form-control"
+                                           placeholder="Повторите пароль"
+                                           required autocomplete="new-password"/>
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePwd('regConfirm', 'icon2')">
+                                        <i class="bi bi-eye" id="icon2"></i>
+                                    </button>
+                                </div>
+                                <div class="invalid-feedback" id="confirmError">Пароли должны совпадать</div>
+                            </div>
+
+                            <!-- Согласие -->
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox"
+                                           id="agreeTerms" required/>
+                                    <label class="form-check-label" for="agreeTerms">
+                                        Я соглашаюсь с условиями использования сервиса
+                                    </label>
+                                    <div class="invalid-feedback">Необходимо принять условия</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg fw-semibold">
+                                <i class="bi bi-person-check me-2"></i>Зарегистрироваться
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-footer text-center bg-transparent py-3">
+                    <span class="text-muted">Уже есть аккаунт?</span>
+                    <a th:href="@{/auth/login}" class="fw-semibold ms-1">Войти</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePwd(fieldId, iconId) {
+    const field = document.getElementById(fieldId);
+    const icon = document.getElementById(iconId);
+    field.type = field.type === 'password' ? 'text' : 'password';
+    icon.className = field.type === 'password' ? 'bi bi-eye' : 'bi bi-eye-slash';
+}
+
+// Индикатор надёжности пароля
+document.getElementById('regPassword').addEventListener('input', function () {
+    const val = this.value;
+    const bar = document.getElementById('strengthProgress');
+    let score = 0;
+    if (val.length >= 8) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^a-zA-Z0-9]/.test(val)) score++;
+    const pct = score * 25;
+    const colors = ['', 'bg-danger', 'bg-warning', 'bg-info', 'bg-success'];
+    bar.style.width = pct + '%';
+    bar.className = 'progress-bar ' + (colors[score] || '');
+});
+
+// Проверка совпадения паролей
+document.getElementById('regConfirm').addEventListener('input', function () {
+    const pwd = document.getElementById('regPassword').value;
+    if (this.value !== pwd) {
+        this.setCustomValidity('Пароли не совпадают');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+
+// Bootstrap client-side validation
+(() => {
+    const form = document.getElementById('registerForm');
+    form.addEventListener('submit', e => {
+        if (!form.checkValidity()) { e.preventDefault(); e.stopPropagation(); }
+        form.classList.add('was-validated');
+    });
+})();
+</script>
+</main>
+</th:block>
+
+</html>

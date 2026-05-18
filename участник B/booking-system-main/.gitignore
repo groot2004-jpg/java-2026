@@ -1,0 +1,15 @@
+# Maven
+target/
+
+# IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Логи
+logs/
+
+# Системные файлы
+.DS_Store
+Thumbs.db

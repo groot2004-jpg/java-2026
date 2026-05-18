@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{fragments/layout :: page(title='Новое бронирование', content=~{bookings/create :: content})}">
+<main th:fragment="content" class="py-5">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/}">Главная</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/rooms}">Комнаты</a></li>
+                    <li class="breadcrumb-item active">Бронирование</li>
+                </ol>
+            </nav>
+
+            <div class="row g-4">
+                <!-- Форма бронирования -->
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow">
+                        <div class="card-header bg-primary text-white fw-semibold py-3">
+                            <i class="bi bi-calendar-plus me-2"></i>Новое бронирование
+                        </div>
+                        <div class="card-body p-4">
+                            <!--
+                              PRG-паттерн: POST /bookings → BookingViewController → redirect /bookings/my
+                              Участник A реализует бизнес-логику проверки пересечений в BookingService.
+                            -->
+                            <form th:action="@{/bookings}" method="post"
+                                  th:object="${bookingForm}"
+                                  class="needs-validation" novalidate
+                                  id="bookingForm">
+
+                                <!-- Выбор комнаты -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold" for="roomSelect">
+                                        Переговорная комната <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="roomSelect" th:field="*{roomId}"
+                                            class="form-select" required>
+                                        <option value="">— Выберите комнату —</option>
+                                        <option th:each="r : ${allRooms}"
+                                                th:value="${r.id}"
+                                                th:text="${r.name} + ' (' + ${r.capacity} + ' чел., ' + ${r.pricePerHour} + ' ₽/ч)'"
+                                                th:data-capacity="${r.capacity}"
+                                                th:data-projector="${r.hasProjector}">
+                                        </option>
+                                    </select>
+                                    <div class="invalid-feedback">Выберите комнату</div>
+                                </div>
+
+                                <!-- Выбор дат с flatpickr -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold" for="startTime">
+                                            Начало <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="bi bi-calendar-event"></i>
+                                            </span>
+                                            <input type="text" id="startTime" name="startTime"
+                                                   class="form-control flatpickr-booking"
+                                                   placeholder="Дата и время начала"
+                                                   th:value="*{startTime}" required/>
+                                        </div>
+                                        <div class="invalid-feedback">Выберите время начала</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold" for="endTime">
+                                            Окончание <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="bi bi-calendar-event"></i>
+                                            </span>
+                                            <input type="text" id="endTime" name="endTime"
+                                                   class="form-control flatpickr-booking"
+                                                   placeholder="Дата и время окончания"
+                                                   th:value="*{endTime}" required/>
+                                        </div>
+                                        <div class="invalid-feedback">Выберите время окончания</div>
+                                    </div>
+                                </div>
+
+                                <!-- Индикатор доступности (AJAX) -->
+                                <div id="availabilityIndicator" class="mb-4 d-none">
+                                    <div id="availabilityLoading" class="alert alert-secondary d-none">
+                                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                        Проверяем доступность...
+                                    </div>
+                                    <div id="availabilityOk" class="alert alert-success d-none">
+                                        <i class="bi bi-check-circle-fill me-2"></i>
+                                        <strong>Комната свободна!</strong> Можно бронировать.
+                                    </div>
+                                    <div id="availabilityFail" class="alert alert-danger d-none">
+                                        <i class="bi bi-x-circle-fill me-2"></i>
+                                        <strong>Комната занята</strong> в выбранное время.
+                                        <span id="availabilityMsg" class="d-block small mt-1"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Динамическое добавление оборудования (equipment.js) -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-tools me-1"></i>Дополнительное оборудование
+                                    </label>
+                                    <div class="card border-dashed p-3" id="equipmentSection">
+                                        <div id="equipmentList">
+                                            <!-- Строки добавляются через equipment.js -->
+                                        </div>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2"
+                                                id="addEquipmentBtn">
+                                            <i class="bi bi-plus-circle me-1"></i>Добавить оборудование
+                                        </button>
+                                    </div>
+                                    <!-- Шаблон строки оборудования (скрытый, клонируется JS) -->
+                                    <template id="equipmentRowTemplate">
+                                        <div class="equipment-row d-flex gap-2 align-items-center mb-2">
+                                            <select name="equipmentIds" class="form-select form-select-sm equipment-select">
+                                                <option value="">— Выберите оборудование —</option>
+                                            </select>
+                                            <button type="button" class="btn btn-outline-danger btn-sm remove-equipment">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <!-- Заметка -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold" for="note">
+                                        Примечание
+                                    </label>
+                                    <textarea id="note" th:field="*{note}"
+                                              class="form-control" rows="3"
+                                              maxlength="500"
+                                              placeholder="Дополнительные пожелания..."></textarea>
+                                    <div class="form-text text-end">
+                                        <span id="noteCounter">0</span>/500
+                                    </div>
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary px-4 fw-semibold"
+                                            id="submitBookingBtn" disabled>
+                                        <i class="bi bi-calendar-check me-2"></i>Забронировать
+                                    </button>
+                                    <a th:href="@{/rooms}" class="btn btn-outline-secondary">
+                                        <i class="bi bi-x me-1"></i>Отмена
+                                    </a>
+                                </div>
+                                <p class="text-muted small mt-2">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Кнопка активируется после подтверждения доступности комнаты.
+                                </p>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Боковая панель: информация о комнате -->
+                <div class="col-lg-4" th:if="${room != null}">
+                    <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                        <img th:src="${room.imageUrl}" th:alt="${room.name}"
+                             class="card-img-top" style="height: 150px; object-fit: cover;"
+                             onerror="this.src='https://via.placeholder.com/300x150?text=Нет+фото'"/>
+                        <div class="card-body">
+                            <h6 class="fw-bold" th:text="${room.name}">Название</h6>
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <span class="badge bg-primary-subtle text-primary">
+                                    <i class="bi bi-people-fill me-1"></i>
+                                    <span th:text="${room.capacity}">10</span> чел.
+                                </span>
+                                <span th:if="${room.hasProjector}" class="badge bg-success-subtle text-success">
+                                    <i class="bi bi-projector-fill me-1"></i>Проектор
+                                </span>
+                            </div>
+                            <div class="fw-bold text-primary text-center fs-5 mt-2"
+                                 th:text="${room.pricePerHour} + ' ₽/час'">1500 ₽/час</div>
+
+                            <!-- Итоговая стоимость (считается JS) -->
+                            <div id="totalCost" class="alert alert-info mt-3 text-center d-none">
+                                <div class="small text-muted">Итого за бронирование</div>
+                                <div class="fw-bold fs-5" id="totalCostValue">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Передаём данные в JS через data-атрибуты -->
+<div id="jsConfig"
+     th:data-room-id="${bookingForm.roomId}"
+     th:data-price="${room != null ? room.pricePerHour : 0}"
+     data-availability-url="/api/rooms/"
+     style="display:none"></div>
+
+<script th:src="@{/js/calendar.js}"></script>
+<script th:src="@{/js/availability.js}"></script>
+<script th:src="@{/js/equipment.js}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Инициализация flatpickr для формы бронирования
+    initBookingCalendar('#startTime', '#endTime');
+
+    // Счётчик символов заметки
+    const note = document.getElementById('note');
+    const counter = document.getElementById('noteCounter');
+    note.addEventListener('input', () => counter.textContent = note.value.length);
+
+    // Bootstrap client-side validation
+    const form = document.getElementById('bookingForm');
+    form.addEventListener('submit', e => {
+        if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+
+    // Инициализация динамического оборудования
+    initEquipment();
+
+    // Инициализация AJAX-проверки доступности
+    initAvailabilityCheck();
+});
+</script>
+</main>
+</th:block>
+
+</html>

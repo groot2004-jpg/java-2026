@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="equipmentList(allEquipment, room)">
+    <th:block th:each="equip : ${allEquipment}">
+        <div class="col-md-6">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox"
+                       name="equipmentIds"
+                       form="roomForm"
+                       th:value="${equip.id}"
+                       th:id="${'equip-' + equip.id}"
+                       th:checked="${room.equipmentList != null and room.equipmentList.contains(equip)}"/>
+                <label class="form-check-label"
+                       th:for="${'equip-' + equip.id}"
+                       th:text="${equip.name}">Оборудование</label>
+            </div>
+        </div>
+    </th:block>
+</th:block>
+</body>
+</html>

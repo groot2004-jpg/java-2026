@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<footer th:fragment="footer" class="footer mt-auto py-4 bg-light text-dark border-top">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4">
+                <h6 class="fw-bold text-dark"><i class="bi bi-building me-1"></i>BookRoom</h6>
+                <p class="text-secondary small">Система бронирования переговорных комнат</p>
+            </div>
+            <div class="col-md-4">
+                <h6 class="fw-bold text-dark">Навигация</h6>
+                <ul class="list-unstyled small">
+                    <li><a th:href="@{/}" class="text-secondary text-decoration-none">Главная</a></li>
+                    <li><a th:href="@{/rooms}" class="text-secondary text-decoration-none">Все комнаты</a></li>
+                    <li><a th:href="@{/bookings/my}" class="text-secondary text-decoration-none">Мои бронирования</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <p class="text-secondary small mb-0">© 2024 BookRoom</p>
+                <p class="text-secondary small">Учебный проект</p>
+            </div>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Конвертер валют</title>
+</head>
+<body>
+<h1>Конвертер валют</h1>
+
+<p>Текущий курс: <strong>1 USD = <span th:text="${usdRate}"></span> RUB</strong></p>
+
+<div>
+    <label>Сумма в рублях:</label>
+    <input type="number" id="rubles" value="1000">
+    <button onclick="convert()">Перевести в USD</button>
+</div>
+
+<p>Результат: <strong><span id="result">—</span> USD</strong></p>
+
+<p><a th:href="@{/rooms}">Назад к комнатам</a></p>
+
+<script>
+    function convert() {
+        const rubles = document.getElementById('rubles').value;
+        fetch('/currency/convert?rubles=' + rubles)
+            .then(response => response.json())
+            .then(usd => {
+                document.getElementById('result').textContent = usd;
+            });
+    }
+</script>
+</body>
+</html>

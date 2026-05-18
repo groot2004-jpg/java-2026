@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Отзывы</title>
+</head>
+<body>
+<h1>Отзывы о комнате <span id="roomId">1</span></h1>
+
+<h2>Добавить отзыв</h2>
+<div>
+    <label>Текст:</label><br>
+    <textarea id="text" rows="3" cols="40"></textarea>
+</div>
+<div>
+    <label>Оценка (1-5):</label>
+    <input type="number" id="rating" min="1" max="5" value="5">
+</div>
+<button onclick="addReview()">Отправить отзыв</button>
+
+<h2>Все отзывы</h2>
+<button onclick="loadReviews()">Обновить</button>
+<div id="reviews"></div>
+
+<p><a th:href="@{/rooms}">Назад</a></p>
+
+<script>
+    function loadReviews() {
+        fetch('/api/reviews/room/1')
+            .then(r => r.json())
+            .then(data => {
+                let html = '';
+                data.forEach(rev => {
+                    html += `<div style="border:1px solid #ccc; margin:5px; padding:5px;">
+                            <strong>Оценка: ${rev.rating}/5</strong>
+                            <p>${rev.text}</p>
+                        </div>`;
+                });
+                document.getElementById('reviews').innerHTML = html || 'Нет отзывов';
+            });
+    }
+
+    function addReview() {
+        const text = document.getElementById('text').value;
+        const rating = document.getElementById('rating').value;
+
+        fetch('/api/reviews', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                text: text,
+                rating: parseInt(rating),
+                roomId: 1
+            })
+        })
+            .then(r => r.json())
+            .then(data => {
+                alert('Отзыв добавлен!');
+                document.getElementById('text').value = '';
+                loadReviews();
+            })
+            .catch(err => alert('Ошибка: ' + err));
+    }
+
+    // Загружаем отзывы при открытии
+    loadReviews();
+</script>
+</body>
+</html>
